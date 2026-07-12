@@ -1,0 +1,254 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String?
+  phone      String?
+  address    String?
+  city       String?
+  active     Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  users      User[]
+  clients    Client[]
+  suppliers  Supplier[]
+  products   ProductCompany[]
+
+  @@map("companies")
+}
+
+model User {
+  id                Int      @id @default(autoincrement())
+  empresa_id        Int
+  name              String
+  usernick          String?  @unique
+  email             String?  @unique
+  password          String
+  activo            Boolean  @default(true)
+  roles             String[] @default([])
+  permisos          String[] @default([])
+  can_access_web    Boolean  @default(true)
+  can_access_mobile Boolean  @default(true)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @updatedAt
+
+  company           Company @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+  tokens            PersonalAccessToken[]
+
+  @@map("users")
+}
+
+model PersonalAccessToken {
+  id             BigInt    @id @default(autoincrement())
+  tokenable_id   Int
+  name           String
+  token          String    @unique
+  last_used_at   DateTime?
+  expires_at     DateTime?
+  created_at     DateTime  @default(now())
+  updated_at     DateTime  @updatedAt
+
+  user           User @relation(fields: [tokenable_id], references: [id], onDelete: Cascade)
+
+  @@map("personal_access_tokens")
+}
+
+model Client {
+  id         Int       @id @default(autoincrement())
+  empresa_id Int
+  name       String
+  ci         String?
+  phone      String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  company    Company @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+
+  @@unique([empresa_id, ci])
+  @@map("clients")
+}
+
+model Supplier {
+  id         Int       @id @default(autoincrement())
+  empresa_id Int
+  name       String
+  email      String?
+  phone      String?
+  address    String?
+  city       String?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  company    Company @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+
+  @@map("suppliers")
+}
+
+model Product {
+  id              Int       @id @default(autoincrement())
+  name            String
+  codigo          String
+  codigo_barra    String?
+  precio_compra   Decimal
+  precio_venta    Decimal
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  companies       ProductCompany[]
+  stocks          ProductStock[]
+  purchases       PurchaseItem[]
+  sales           SaleItem[]
+  movements       ProductMovement[]
+
+  @@map("products")
+}
+
+model ProductCompany {
+  id         Int       @id @default(autoincrement())
+  product_id Int
+  empresa_id Int
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  company    Company @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, empresa_id])
+  @@map("product_companies")
+}
+
+model Warehouse {
+  id         Int       @id @default(autoincrement())
+  name       String
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  stocks     ProductStock[]
+  movements  ProductMovement[]
+
+  @@map("warehouses")
+}
+
+model ProductStock {
+  id           Int       @id @default(autoincrement())
+  product_id   Int
+  warehouse_id Int
+  quantity     Int       @default(0)
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  warehouse  Warehouse @relation(fields: [warehouse_id], references: [id], onDelete: Cascade)
+
+  @@unique([product_id, warehouse_id])
+  @@map("product_stocks")
+}
+
+enum PurchaseStatus {
+  APROBADO
+  ANULADO
+}
+
+model Purchase {
+  id              Int             @id @default(autoincrement())
+  empresa_id      Int
+  supplier_id     Int
+  purchase_number String?
+  total           Decimal         @default(0)
+  status          PurchaseStatus  @default(APROBADO)
+  purchase_date   DateTime        @default(now())
+  observations    String?
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
+
+  items      PurchaseItem[]
+  movements  ProductMovement[]
+
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id         Int       @id @default(autoincrement())
+  purchase_id Int
+  product_id Int
+  quantity   Int
+  unit_price Decimal
+  subtotal   Decimal
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  purchase   Purchase @relation(fields: [purchase_id], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("purchase_items")
+}
+
+model ProductMovement {
+  id          Int       @id @default(autoincrement())
+  product_id  Int
+  warehouse_id Int
+  type        String    // "entrada", "salida", "ajuste"
+  quantity    Int
+  purchase_id Int?
+  sale_id     Int?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+
+  product    Product    @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  warehouse  Warehouse  @relation(fields: [warehouse_id], references: [id], onDelete: Cascade)
+  purchase   Purchase?  @relation(fields: [purchase_id], references: [id], onDelete: SetNull)
+  sale       Sale?      @relation(fields: [sale_id], references: [id], onDelete: SetNull)
+
+  @@map("product_movements")
+}
+
+enum SaleStatus {
+  APROBADO
+  ANULADO
+}
+
+model Sale {
+  id             Int         @id @default(autoincrement())
+  empresa_id     Int
+  client_id      Int
+  sale_number    String?
+  total          Decimal     @default(0)
+  status         SaleStatus  @default(APROBADO)
+  sale_date      DateTime    @default(now())
+  observations   String?
+  created_at     DateTime    @default(now())
+  updated_at     DateTime    @updatedAt
+
+  items      SaleItem[]
+  movements  ProductMovement[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id         Int       @id @default(autoincrement())
+  sale_id    Int
+  product_id Int
+  quantity   Int
+  unit_price Decimal
+  subtotal   Decimal
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+
+  sale       Sale @relation(fields: [sale_id], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@map("sale_items")
+}
