@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { CreatePurchaseInput, SearchPurchaseQueryInput } from '../schemas/purchase.schema';
 import { inventoryService } from './inventory.service';
+import { generateDocumentNumber } from '../utils/document-number.util';
 
 export class PurchaseService {
   // ===== PURCHASES =====
@@ -130,6 +131,14 @@ export class PurchaseService {
         observations: data.observations || null,
       },
     });
+
+    // Generar número de compra si no fue provisto
+    if (!data.purchase_number) {
+      await prisma.purchase.update({
+        where: { id: purchase.id },
+        data: { purchase_number: generateDocumentNumber('COM', purchase.id) },
+      });
+    }
 
     // Crear items y actualizar stock
     for (const item of resolvedItems) {

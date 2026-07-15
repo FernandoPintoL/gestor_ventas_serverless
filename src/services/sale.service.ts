@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { CreateSaleInput, SearchSaleQueryInput } from '../schemas/sale.schema';
 import { inventoryService } from './inventory.service';
+import { generateDocumentNumber } from '../utils/document-number.util';
 
 export class SaleService {
   async createSale(empresaId: number, data: CreateSaleInput) {
@@ -150,6 +151,14 @@ export class SaleService {
         observations: data.observations || null,
       },
     });
+
+    // Generar número de venta si no fue provisto
+    if (!data.sale_number) {
+      await prisma.sale.update({
+        where: { id: sale.id },
+        data: { sale_number: generateDocumentNumber('VEN', sale.id) },
+      });
+    }
 
     // Crear items y actualizar stock
     for (const item of resolvedItems) {

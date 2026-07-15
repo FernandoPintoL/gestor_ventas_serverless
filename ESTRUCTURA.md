@@ -28,12 +28,9 @@ D:\SERVERLEES\gestorVentas-api/
 │   │   ├── auth.schema.ts          ← Validaciones Zod: login, register, refresh
 │   │   └── users.schema.ts         ← Validaciones Zod: CRUD usuarios + roles/permisos
 │   │
-│   ├── lib/
-│   │   ├── prisma.ts               ← Instancia Prisma singleton
-│   │   └── jwt.ts                  ← Helpers: signToken, verifyToken, hashToken
-│   │
-│   └── prisma/
-│       └── schema.prisma           ← Modelos Prisma (mapeados a tablas Spatie)
+│   └── lib/
+│       ├── prisma.ts               ← Instancia Prisma singleton
+│       └── jwt.ts                  ← Helpers: signToken, verifyToken, hashToken
 │
 ├── dist/                           ← Compilado (generado por npm run build)
 │   ├── index.js
@@ -43,8 +40,7 @@ D:\SERVERLEES\gestorVentas-api/
 │   ├── services/
 │   ├── middleware/
 │   ├── schemas/
-│   ├── lib/
-│   └── prisma/
+│   └── lib/
 │
 ├── node_modules/                   ← Dependencias (generado por npm install)
 │
@@ -66,7 +62,7 @@ D:\SERVERLEES\gestorVentas-api/
 ├── test-endpoints.ps1              ← Scripts de test para PowerShell
 │
 └── prisma/
-    └── schema.prisma               ← NOTA: Hay una copia en src/prisma/schema.prisma
+    └── schema.prisma               ← Único schema Prisma del proyecto
 
 ```
 
@@ -94,7 +90,6 @@ D:\SERVERLEES\gestorVentas-api/
 | `middleware/` | Autenticación, autorización, validación plataforma |
 | `schemas/` | Validaciones Zod para entrada de datos |
 | `lib/` | Utilidades (Prisma, JWT) |
-| `prisma/` | Schema Prisma (modelos mapeados a tablas PostgreSQL) |
 
 ### Compilado (`dist/`)
 

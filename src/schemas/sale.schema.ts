@@ -3,12 +3,24 @@ import { z } from 'zod';
 export const CreateSaleItemSchema = z.object({
   product_name: z.string().min(1, 'Nombre de producto requerido').optional(),
   product_id: z.number().min(1, 'Producto requerido').optional(),
+  product_id_or_name: z.union([z.string(), z.number()]).optional(),
   quantity: z.number().min(1, 'Cantidad debe ser mayor a 0'),
   unit_price: z.number().min(0, 'Precio unitario debe ser positivo').optional(),
-}).refine(
-  (data) => data.product_name || data.product_id,
-  { message: 'Se requiere product_name o product_id', path: ['product_name'] }
-);
+})
+  .transform((data) => {
+    if (!data.product_name && !data.product_id && data.product_id_or_name !== undefined) {
+      const value = data.product_id_or_name;
+      const isNumeric = typeof value === 'number' || /^\d+$/.test(value.trim());
+      return isNumeric
+        ? { ...data, product_id: Number(value) }
+        : { ...data, product_name: String(value).trim() };
+    }
+    return data;
+  })
+  .refine(
+    (data) => data.product_name || data.product_id,
+    { message: 'Se requiere product_name, product_id o product_id_or_name', path: ['product_name'] }
+  );
 
 export const CreateSaleSchema = z.object({
   client_name: z.string().min(1, 'Nombre de cliente requerido').optional(),
