@@ -72,4 +72,78 @@ router.get('/movimientos/almacen/:warehouseId', authenticate, inventoryControlle
  */
 router.get('/movimientos/producto/:productId', authenticate, inventoryController.getMovementsByProduct.bind(inventoryController));
 
+// ===== TRANSFERENCIAS =====
+
+/**
+ * POST /inventario/transferencias
+ * Crear nueva transferencia entre almacenes
+ * Body: {
+ *   from_warehouse_id: number,
+ *   to_warehouse_id: number,
+ *   product_id?: number,
+ *   product_name?: string,
+ *   quantity: number,
+ *   observations?: string
+ * }
+ */
+router.post('/transferencias', authenticate, inventoryController.createTransfer.bind(inventoryController));
+
+/**
+ * GET /inventario/transferencias
+ * Listar transferencias con filtros opcionales
+ * Query params: status, from_warehouse_id, to_warehouse_id, product_id, start_date, end_date, limit, offset
+ */
+router.get('/transferencias', authenticate, inventoryController.getTransfers.bind(inventoryController));
+
+/**
+ * GET /inventario/transferencias/:id
+ * Obtener detalle de una transferencia
+ */
+router.get('/transferencias/:id', authenticate, inventoryController.getTransferById.bind(inventoryController));
+
+/**
+ * PUT /inventario/transferencias/:id/completar
+ * Completar una transferencia pendiente (aplica el movimiento)
+ */
+router.put('/transferencias/:id/completar', authenticate, inventoryController.completeTransfer.bind(inventoryController));
+
+/**
+ * PUT /inventario/transferencias/:id/cancelar
+ * Cancelar una transferencia pendiente
+ * Body: { observations?: string }
+ */
+router.put('/transferencias/:id/cancelar', authenticate, inventoryController.cancelTransfer.bind(inventoryController));
+
+// ===== AJUSTES DE STOCK =====
+
+/**
+ * POST /inventario/ajustes
+ * Ajustar stock manualmente (entrada o salida)
+ * Body: {
+ *   warehouse_id: number,
+ *   product_id?: number,
+ *   product_name?: string,
+ *   type: 'ENTRADA' | 'SALIDA',
+ *   quantity: number,
+ *   reason: string,
+ *   observations?: string
+ * }
+ */
+router.post('/ajustes', authenticate, inventoryController.adjustStock.bind(inventoryController));
+
+/**
+ * GET /inventario/ajustes
+ * Listar ajustes de stock con filtros opcionales
+ * Query params: warehouse_id, product_id, type, start_date, end_date, limit, offset
+ */
+router.get('/ajustes', authenticate, inventoryController.getAdjustments.bind(inventoryController));
+
+// ===== RESÚMENES =====
+
+/**
+ * GET /inventario/almacenes/:warehouseId/resumen
+ * Obtener resumen de stock de un almacén (total_items, total_value)
+ */
+router.get('/almacenes/:warehouseId/resumen', authenticate, inventoryController.getWarehouseStockSummary.bind(inventoryController));
+
 export default router;

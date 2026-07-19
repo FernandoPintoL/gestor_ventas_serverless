@@ -1,6 +1,13 @@
 import { Request, Response } from 'express';
 import { inventoryService } from '../services/inventory.service';
 import { CreateWarehouseSchema, SetStockSchema, UpdateWarehouseSchema } from '../schemas/warehouse.schema';
+import {
+  CreateTransferSchema,
+  UpdateTransferStatusSchema,
+  StockAdjustmentSchema,
+  TransferFilterSchema,
+  AdjustmentFilterSchema,
+} from '../schemas/transfer.schema';
 import { handleControllerError, sendError, sendSuccess } from '../lib/http';
 
 function statusForWarehouseError(message: string): number {
@@ -130,6 +137,95 @@ export class InventoryController {
       sendSuccess(res, movements);
     } catch (error) {
       sendError(res, 500, 'Error al obtener movimientos');
+    }
+  }
+
+  // ===== STOCK TRANSFERS =====
+
+  async createTransfer(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).user?.id;
+      const validated = CreateTransferSchema.parse(req.body);
+      const transfer = await inventoryService.createTransfer(validated, userId);
+      sendSuccess(res, transfer, 201);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al crear transferencia');
+    }
+  }
+
+  async getTransfers(req: Request, res: Response): Promise<void> {
+    try {
+      const filter = TransferFilterSchema.parse(req.query);
+      const result = await inventoryService.getTransfers(filter);
+      sendSuccess(res, result);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al obtener transferencias');
+    }
+  }
+
+  async getTransferById(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const transfer = await inventoryService.getTransferById(parseInt(id));
+      sendSuccess(res, transfer);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al obtener transferencia', () => 404);
+    }
+  }
+
+  async completeTransfer(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const transfer = await inventoryService.completeTransfer(parseInt(id));
+      sendSuccess(res, transfer);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al completar transferencia');
+    }
+  }
+
+  async cancelTransfer(req: Request, res: Response): Promise<void> {
+    try {
+      const { id } = req.params;
+      const { observations } = req.body;
+      const transfer = await inventoryService.cancelTransfer(parseInt(id), observations);
+      sendSuccess(res, transfer);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al cancelar transferencia');
+    }
+  }
+
+  // ===== STOCK ADJUSTMENTS =====
+
+  async adjustStock(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).user?.id;
+      const validated = StockAdjustmentSchema.parse(req.body);
+      const result = await inventoryService.adjustStock(validated, userId);
+      sendSuccess(res, result, 201);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al ajustar stock');
+    }
+  }
+
+  async getAdjustments(req: Request, res: Response): Promise<void> {
+    try {
+      const filter = AdjustmentFilterSchema.parse(req.query);
+      const result = await inventoryService.getAdjustments(filter);
+      sendSuccess(res, result);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al obtener ajustes');
+    }
+  }
+
+  // ===== UTILITIES =====
+
+  async getWarehouseStockSummary(req: Request, res: Response): Promise<void> {
+    try {
+      const { warehouseId } = req.params;
+      const summary = await inventoryService.getWarehouseStockSummary(parseInt(warehouseId));
+      sendSuccess(res, summary);
+    } catch (error) {
+      handleControllerError(res, error, 'Error al obtener resumen de stock', () => 404);
     }
   }
 }
